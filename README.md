@@ -4,6 +4,57 @@ HealthSaathi is a patient pre-consultation assistant with a frontend (HTML/CSS/J
 
 It helps patients capture complete symptom context, generate a doctor-ready report, share only what they want with family, and keep continuity across visits.
 
+<!-- ARCH-OVERVIEW:START -->
+## 🏗️ Architecture at a Glance
+
+**Live app:** [healthsaathi-fawn.vercel.app](https://healthsaathi-fawn.vercel.app) · Render mirror: [healthsaathi-ns5x.onrender.com](https://healthsaathi-ns5x.onrender.com)
+
+### Architecture diagram
+
+```mermaid
+flowchart LR
+    P["Patient / caregiver"] --> FE["Frontend (HTML · CSS · JS)<br/>guided intake · body map · i18n · service worker"]
+    D["Doctor"] --> DFE["Doctor dashboard"]
+    FE --> RULES["Client-side analysis<br/>urgency rules · pattern detection · cycle insight"]
+    FE --> API["Express API (server.js)<br/>auth · reports · documents · calendar · chat · family"]
+    DFE --> API
+    API --> DB[("PostgreSQL<br/>(Supabase)")]
+    API --> ASR["AssemblyAI<br/>voice transcription"]
+    API --> OCR["OCR.space<br/>prescription / document text"]
+    CAM["cam.py (separate prototype)<br/>ESP32-CAM → YOLOv3 object detection"]
+```
+
+### Basic workflow
+
+1. The patient goes through a step-by-step **intake**: symptoms and timeline, pain level and body-map location, lifestyle, fears and follow-up questions. Answers can be dictated by voice.
+2. Rule-based checks find **urgency**, repeated symptoms and likely triggers, and add menstrual-cycle insight where relevant.
+3. The app builds a **doctor-ready report**, a quick summary and a visit checklist that can be downloaded, copied or emailed.
+4. Reports, documents (read with OCR), visits and doctor–patient chat are stored in **PostgreSQL**, scoped to the signed-in user.
+5. Family members see only what the patient chooses to share. The UI works in English, Hindi and Spanish, and offline through a service worker.
+
+### Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | HTML, CSS, vanilla JavaScript, service worker (offline), custom i18n |
+| Backend | Node.js, Express, axios, dotenv |
+| Database | PostgreSQL (`pg`) hosted on Supabase |
+| AI / APIs | AssemblyAI (speech-to-text), OCR.space (document OCR) |
+| Vision prototype | Python, OpenCV DNN, YOLOv3 (COCO), ESP32-CAM |
+| Hosting | Vercel (serverless `api/`), Render |
+
+### Algorithms & models
+
+| Algorithm / model | Purpose |
+|---|---|
+| **Rule-based urgency triage** | Pain ≥ 8, worsening trend or danger words → Low / Moderate / High with a recommendation |
+| **Symptom pattern detection** | Finds repeated symptoms and likely triggers across past reports |
+| **Menstrual cycle estimation** | Predicts cycle timing and links it to abdominal pain |
+| **Completeness score** | Measures how complete the intake is before the visit |
+| **YOLOv3** (OpenCV DNN, confidence 0.5, NMS 0.3) | Object detection on ESP32-CAM frames in `cam.py` |
+| **AssemblyAI ASR** | Voice dictation |
+<!-- ARCH-OVERVIEW:END -->
+
 ## Key Features
 
 ### 1) Intake and Context Collection
